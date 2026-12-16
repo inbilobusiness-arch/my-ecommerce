@@ -4,7 +4,6 @@ import ProductCatalog from "../components/ProductCatalog";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  try {
   const products = await prisma.product.findMany({
     where: { isPublished: true },
     include: { category: true },
@@ -58,8 +57,4 @@ export default async function HomePage() {
       </footer>
     </div>
   );
-
-  } catch (err: any) {
-    return <div style={{padding: "40px", fontFamily: "sans-serif"}}><h2>Database Error:</h2><pre style={{color: "red", whiteSpace: "pre-wrap"}}>{String(err?.message || err)}</pre><br/><a href="/admin/login" style={{color: "blue", textDecoration: "underline"}}>Go to Admin Login</a></div>;
-  }
 }
