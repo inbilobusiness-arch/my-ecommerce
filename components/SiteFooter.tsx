@@ -18,19 +18,40 @@ export default function SiteFooter() {
             <li>
               📞 <a href="tel:01797634076" className="hover:text-white transition">01797634076</a>
             </li>
+            <li>
+              💬{" "}
+              <a
+                href="https://wa.me/8801797634076"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-green-400 hover:text-green-300 transition font-medium"
+              >
+                WhatsApp: 01797634076
+              </a>
+            </li>
           </ul>
         </div>
 
         <div>
           <h4 className="text-base font-bold text-white mb-3">আমাদের সাথে যুক্ত থাকুন</h4>
-          <a
-            href="https://www.facebook.com/ShopInbilo"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition"
-          >
-            Facebook পেজ ভিজিট করুন
-          </a>
+          <div className="flex flex-col gap-3 items-start">
+            <a
+              href="https://www.facebook.com/ShopInbilo"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition"
+            >
+              Facebook পেজ ভিজিট করুন
+            </a>
+            <a
+              href="https://wa.me/8801797634076"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition"
+            >
+              WhatsApp-এ মেসেজ দিন
+            </a>
+          </div>
         </div>
       </div>
 
