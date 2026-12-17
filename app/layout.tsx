@@ -3,6 +3,7 @@ import "./globals.css";
 import { CartProvider } from "../components/CartProvider";
 import Navbar from "../components/Navbar";
 import SiteFooter from "../components/SiteFooter";
+import FloatingWhatsApp from "../components/FloatingWhatsApp";
 
 export const metadata: Metadata = {
   title: "Inbilo.com - অনলাইন শপিং স্টোর",
@@ -37,6 +38,7 @@ export default function RootLayout({
           <Navbar />
           <div className="flex-1">{children}</div>
           <SiteFooter />
+          <FloatingWhatsApp />
         </CartProvider>
       </body>
     </html>
