@@ -3,6 +3,7 @@ import Link from "next/link";
 import { prisma } from "../../../lib/prisma";
 import OrderStatusSelect from "./OrderStatusSelect";
 import CourierCheckButton from "./CourierCheckButton";
+import PrintInvoiceButton from "./PrintInvoiceButton";
 
 export default async function AdminOrdersPage() {
   const orders = await prisma.order.findMany({
@@ -35,9 +36,26 @@ export default async function AdminOrdersPage() {
           {orders.map((order) => (
             <div key={order.id} className="bg-white p-5 rounded-xl shadow-sm border">
               <div className="flex flex-wrap justify-between items-center border-b pb-3 mb-3 gap-2">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <span className="font-bold text-lg text-blue-600">{order.orderNumber}</span>
                   <OrderStatusSelect orderId={order.id} currentStatus={order.status} />
+                  <PrintInvoiceButton
+                    order={{
+                      orderNumber: order.orderNumber,
+                      customerName: order.customerName,
+                      customerPhone: order.customerPhone,
+                      shippingAddress: order.shippingAddress,
+                      district: order.district,
+                      totalAmount: Number(order.totalAmount),
+                      status: order.status,
+                      createdAt: order.createdAt.toISOString(),
+                      items: order.items.map((item) => ({
+                        productName: item.productName,
+                        quantity: item.quantity,
+                        price: Number(item.price),
+                      })),
+                    }}
+                  />
                 </div>
                 <div className="font-bold text-lg">মোট বিল: ৳{Number(order.totalAmount)}</div>
               </div>
