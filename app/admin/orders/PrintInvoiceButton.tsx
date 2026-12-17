@@ -26,6 +26,9 @@ export default function PrintInvoiceButton({ order }: { order: InvoiceOrder }) {
       return;
     }
 
+    const shopPhone = "01XXXXXXXXX";
+    const shopAddress = "ভোলাহাট, চাঁপাইনবাবগঞ্জ";
+
     const itemsRows = order.items
       .map(
         (item, index) => `
@@ -56,6 +59,7 @@ export default function PrintInvoiceButton({ order }: { order: InvoiceOrder }) {
           body { font-family: Arial, sans-serif; color: #1f2937; padding: 30px; max-width: 720px; margin: 0 auto; }
           .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #2563eb; padding-bottom: 16px; margin-bottom: 20px; }
           .brand { font-size: 26px; font-weight: bold; color: #1d4ed8; margin: 0; }
+          .shop-info { margin: 4px 0 0; font-size: 13px; color: #4b5563; line-height: 1.5; }
           .meta { text-align: right; font-size: 14px; line-height: 1.6; }
           .customer-box { background: #f9fafb; padding: 14px 18px; border-radius: 8px; border: 1px solid #e5e7eb; margin-bottom: 24px; font-size: 14px; line-height: 1.7; }
           table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 20px; }
@@ -72,7 +76,11 @@ export default function PrintInvoiceButton({ order }: { order: InvoiceOrder }) {
         <div class="header">
           <div>
             <h1 class="brand">Inbilo.com</h1>
-            <p style="margin: 4px 0 0; font-size: 13px; color: #4b5563;">অনলাইন শপিং ইনভয়েস</p>
+            <p class="shop-info">
+              অনলাইন শপিং ইনভয়েস<br/>
+              <strong>ঠিকানা:</strong> ${shopAddress}<br/>
+              <strong>মোবাইল:</strong> ${shopPhone}
+            </p>
           </div>
           <div class="meta">
             <div><strong>অর্ডার নম্বর:</strong> ${order.orderNumber}</div>
@@ -107,7 +115,8 @@ export default function PrintInvoiceButton({ order }: { order: InvoiceOrder }) {
         </div>
 
         <div class="footer">
-          Inbilo.com থেকে কেনাকাটা করার জন্য আন্তরিক ধন্যবাদ!
+          Inbilo.com থেকে কেনাকাটা করার জন্য আন্তরিক ধন্যবাদ!<br/>
+          যেকোনো প্রয়োজনে কল করুন: ${shopPhone}
         </div>
 
         <script>
