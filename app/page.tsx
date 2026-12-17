@@ -4,15 +4,21 @@ import ProductCatalog from "../components/ProductCatalog";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const products = await prisma.product.findMany({
-    where: { isPublished: true },
-    include: { category: true },
-    orderBy: { createdAt: "desc" },
-  });
+  const [products, categories, bannerSetting] = await Promise.all([
+    prisma.product.findMany({
+      where: { isPublished: true },
+      include: { category: true },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.category.findMany({
+      orderBy: { name: "asc" },
+    }),
+    prisma.siteSetting.findUnique({
+      where: { key: "home_banner" },
+    }),
+  ]);
 
-  const categories = await prisma.category.findMany({
-    orderBy: { name: "asc" },
-  });
+  const bannerSrc = bannerSetting?.value || "/banner.jpg";
 
   const formattedProducts = products.map((p) => ({
     id: p.id,
@@ -30,15 +36,13 @@ export default async function HomePage() {
       {/* হরিজন্টাল হিরো ব্যানার + ভার্টিক্যাল প্রোমো ব্যানার */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          
-          {/* মূল হরিজন্টাল ব্যানার (ছবিসহ) */}
+          {/* মূল হরিজন্টাল ব্যানার (অ্যাডমিন প্যানেল থেকে পরিবর্তনযোগ্য) */}
           <div className="lg:col-span-2 relative rounded-2xl overflow-hidden shadow-lg aspect-[16/9] lg:aspect-auto lg:h-[360px]">
             <img
-              src="/banner-new.jpg"
+              src={bannerSrc}
               alt="Inbilo.com Banner"
               className="w-full h-full object-cover"
             />
-            {/* ক্লিক করার জন্য পুরো ব্যানারের ওপর ওভারলে লিংক */}
             <a
               href="#products"
               className="absolute inset-0 bg-black/5 hover:bg-black/0 transition duration-200"
@@ -46,7 +50,7 @@ export default async function HomePage() {
             />
           </div>
 
-          {/* ভার্টিক্যাল প্রোমো ব্যানার (২টি কার্ড) */}
+          {/* ভার্টিক্যাল প্রোমো ব্যানার */}
           <div className="flex flex-col gap-5">
             <div className="flex-1 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-2xl p-6 flex flex-col justify-between shadow-md">
               <div>
@@ -90,11 +94,9 @@ export default async function HomePage() {
               </a>
             </div>
           </div>
-
         </div>
       </section>
 
-      {/* সার্চ, ক্যাটাগরি ফিল্টার এবং প্রোডাক্ট লিস্ট */}
       <div id="products">
         <ProductCatalog
           products={formattedProducts}
