@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { prisma } from "../../../lib/prisma";
 import OrderStatusSelect from "./OrderStatusSelect";
+import CourierCheckButton from "./CourierCheckButton";
 
 export default async function AdminOrdersPage() {
   const orders = await prisma.order.findMany({
@@ -44,8 +45,11 @@ export default async function AdminOrdersPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                 <div>
                   <p><strong>কাস্টমার:</strong> {order.customerName}</p>
-                  <p><strong>মোবাইল:</strong> {order.customerPhone}</p>
-                  <p><strong>ঠিকানা:</strong> {order.shippingAddress} ({order.district})</p>
+                  <p className="flex flex-wrap items-center gap-y-1 mt-1">
+                    <strong>মোবাইল:</strong>&nbsp;{order.customerPhone}
+                    <CourierCheckButton phone={order.customerPhone} />
+                  </p>
+                  <p className="mt-1"><strong>ঠিকানা:</strong> {order.shippingAddress} ({order.district})</p>
                 </div>
                 <div>
                   <p className="font-semibold mb-1">অর্ডারকৃত পণ্যসমূহ:</p>
