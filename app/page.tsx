@@ -34,7 +34,7 @@ export default async function HomePage() {
           {/* মূল হরিজন্টাল ব্যানার (ছবিসহ) */}
           <div className="lg:col-span-2 relative rounded-2xl overflow-hidden shadow-lg aspect-[16/9] lg:aspect-auto lg:h-[360px]">
             <img
-              src="/banner-v2.jpg"
+              src="/banner-new.jpg"
               alt="Inbilo.com Banner"
               className="w-full h-full object-cover"
             />
