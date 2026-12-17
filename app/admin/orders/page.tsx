@@ -6,25 +6,46 @@ import CourierCheckButton from "./CourierCheckButton";
 import PrintInvoiceButton from "./PrintInvoiceButton";
 
 export default async function AdminOrdersPage() {
-  const orders = await prisma.order.findMany({
-    include: {
-      items: {
-        include: { product: true },
+  const [orders, settings] = await Promise.all([
+    prisma.order.findMany({
+      include: {
+        items: {
+          include: { product: true },
+        },
       },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.siteSetting.findMany({
+      where: { key: { in: ["shop_name", "shop_phone", "shop_address"] } },
+    }),
+  ]);
+
+  const settingMap: Record<string, string> = {};
+  for (const s of settings) {
+    settingMap[s.key] = s.value;
+  }
+
+  const shopInfo = {
+    name: settingMap.shop_name || "Inbilo.com",
+    phone: settingMap.shop_phone || "",
+    address: settingMap.shop_address || "",
+  };
 
   return (
     <div className="max-w-6xl mx-auto p-6 mt-8 text-gray-800">
-      <div className="flex justify-between items-center mb-6 border-b pb-4">
+      <div className="flex flex-wrap justify-between items-center mb-6 border-b pb-4 gap-3">
         <div>
           <h1 className="text-2xl font-bold">কাস্টমার অর্ডার তালিকা ({orders.length}টি)</h1>
           <p className="text-sm text-gray-500">অর্ডার CONFIRMED করলে অটোমেটিক প্রোডাক্টের স্টক কমে যাবে</p>
         </div>
-        <Link href="/admin/products" className="text-blue-600 hover:underline font-medium">
-          ← প্রোডাক্ট তালিকায় ফিরুন
-        </Link>
+        <div className="flex items-center gap-4 text-sm font-medium">
+          <Link href="/admin/settings" className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800">
+            ⚙️ ইনভয়েস সেটিংস
+          </Link>
+          <Link href="/admin/products" className="text-blue-600 hover:underline">
+            ← প্রোডাক্ট তালিকায় ফিরুন
+          </Link>
+        </div>
       </div>
 
       {orders.length === 0 ? (
@@ -40,6 +61,7 @@ export default async function AdminOrdersPage() {
                   <span className="font-bold text-lg text-blue-600">{order.orderNumber}</span>
                   <OrderStatusSelect orderId={order.id} currentStatus={order.status} />
                   <PrintInvoiceButton
+                    shopInfo={shopInfo}
                     order={{
                       orderNumber: order.orderNumber,
                       customerName: order.customerName,

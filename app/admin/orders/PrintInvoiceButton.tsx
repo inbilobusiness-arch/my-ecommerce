@@ -18,16 +18,25 @@ interface InvoiceOrder {
   items: InvoiceItem[];
 }
 
-export default function PrintInvoiceButton({ order }: { order: InvoiceOrder }) {
+interface ShopInfo {
+  name: string;
+  phone: string;
+  address: string;
+}
+
+export default function PrintInvoiceButton({
+  order,
+  shopInfo,
+}: {
+  order: InvoiceOrder;
+  shopInfo: ShopInfo;
+}) {
   const handlePrint = () => {
     const printWindow = window.open("", "_blank", "width=800,height=900");
     if (!printWindow) {
       alert("পপ-আপ ব্লক করা আছে! অনুগ্রহ করে ব্রাউজারে পপ-আপ অনুমতি দিন।");
       return;
     }
-
-    const shopPhone = "01XXXXXXXXX";
-    const shopAddress = "ভোলাহাট, চাঁপাইনবাবগঞ্জ";
 
     const itemsRows = order.items
       .map(
@@ -75,11 +84,11 @@ export default function PrintInvoiceButton({ order }: { order: InvoiceOrder }) {
       <body>
         <div class="header">
           <div>
-            <h1 class="brand">Inbilo.com</h1>
+            <h1 class="brand">${shopInfo.name}</h1>
             <p class="shop-info">
               অনলাইন শপিং ইনভয়েস<br/>
-              <strong>ঠিকানা:</strong> ${shopAddress}<br/>
-              <strong>মোবাইল:</strong> ${shopPhone}
+              ${shopInfo.address ? `<strong>ঠিকানা:</strong> ${shopInfo.address}<br/>` : ""}
+              ${shopInfo.phone ? `<strong>মোবাইল:</strong> ${shopInfo.phone}` : ""}
             </p>
           </div>
           <div class="meta">
@@ -115,8 +124,8 @@ export default function PrintInvoiceButton({ order }: { order: InvoiceOrder }) {
         </div>
 
         <div class="footer">
-          Inbilo.com থেকে কেনাকাটা করার জন্য আন্তরিক ধন্যবাদ!<br/>
-          যেকোনো প্রয়োজনে কল করুন: ${shopPhone}
+          ${shopInfo.name} থেকে কেনাকাটা করার জন্য আন্তরিক ধন্যবাদ!
+          ${shopInfo.phone ? `<br/>যেকোনো প্রয়োজনে কল করুন: ${shopInfo.phone}` : ""}
         </div>
 
         <script>
