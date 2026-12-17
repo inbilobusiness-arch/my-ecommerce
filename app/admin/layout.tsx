@@ -19,6 +19,7 @@ export default function AdminLayout({
     { href: "/admin/orders", label: "অর্ডারসমূহ" },
     { href: "/admin/products", label: "পণ্যসমূহ" },
     { href: "/admin/banner", label: "ব্যানার সেটিংস" },
+    { href: "/admin/settings", label: "ইনভয়েস সেটিংস" },
   ];
 
   return (
