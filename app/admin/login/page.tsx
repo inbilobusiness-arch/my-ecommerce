@@ -23,8 +23,7 @@ export default function AdminLoginPage() {
 
       const data = await res.json();
       if (res.ok) {
-        router.push("/admin/products");
-        router.refresh();
+        window.location.href = "/admin/products";
       } else {
         setError(data.error || "লগইন ব্যর্থ হয়েছে");
       }
