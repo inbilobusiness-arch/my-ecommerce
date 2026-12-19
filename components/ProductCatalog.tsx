@@ -123,11 +123,11 @@ export default function ProductCatalog({
                 key={product.id}
                 className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition flex flex-col"
               >
-                <Link href={`/products/${product.slug}`} className="block h-56 bg-gray-100 overflow-hidden">
+                <Link href={`/products/${product.slug}`} className="block aspect-square bg-white p-1 overflow-hidden">
                   <img
                     src={product.images[0] || "https://placehold.co/600x600?text=Product"}
                     alt={product.name}
-                    className="w-full h-full object-cover hover:scale-105 transition duration-300"
+                    className="w-full h-full object-contain hover:scale-105 transition duration-300"
                   />
                 </Link>
 
