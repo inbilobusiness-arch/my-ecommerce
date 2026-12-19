@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useCart } from "../../components/CartProvider";
 
@@ -15,7 +15,36 @@ export default function CartAndCheckoutPage() {
   const [loading, setLoading] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState<string | null>(null);
 
-  const shippingCost = city === "Inside Dhaka" ? 60 : 120;
+  const [shippingRates, setShippingRates] = useState({
+    deliveryInsideDhaka: 60,
+    deliveryOutsideDhaka: 120,
+    freeDeliveryMin: 0,
+  });
+
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.error) {
+          setShippingRates({
+            deliveryInsideDhaka: Number(data.deliveryInsideDhaka) || 60,
+            deliveryOutsideDhaka: Number(data.deliveryOutsideDhaka) || 120,
+            freeDeliveryMin: Number(data.freeDeliveryMin) || 0,
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const isFreeDelivery =
+    shippingRates.freeDeliveryMin > 0 && subtotal >= shippingRates.freeDeliveryMin;
+
+  const shippingCost = isFreeDelivery
+    ? 0
+    : city === "Inside Dhaka"
+    ? shippingRates.deliveryInsideDhaka
+    : shippingRates.deliveryOutsideDhaka;
+
   const totalAmount = subtotal + shippingCost;
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
@@ -164,8 +193,12 @@ export default function CartAndCheckoutPage() {
               onChange={(e) => setCity(e.target.value)}
               className="w-full border p-2.5 rounded-lg bg-white"
             >
-              <option value="Inside Dhaka">ঢাকার ভেতরে (৳৬০)</option>
-              <option value="Outside Dhaka">ঢাকার বাইরে (৳১২০)</option>
+              <option value="Inside Dhaka">
+                ঢাকার ভেতরে (৳{shippingRates.deliveryInsideDhaka})
+              </option>
+              <option value="Outside Dhaka">
+                ঢাকার বাইরে (৳{shippingRates.deliveryOutsideDhaka})
+              </option>
             </select>
           </div>
 
@@ -188,8 +221,15 @@ export default function CartAndCheckoutPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">ডেলিভারি চার্জ:</span>
-              <span className="font-semibold">৳{shippingCost}</span>
+              <span className={`font-semibold ${isFreeDelivery ? "text-emerald-600" : ""}`}>
+                {isFreeDelivery ? "ফ্রি! (৳0)" : `৳${shippingCost}`}
+              </span>
             </div>
+            {isFreeDelivery && (
+              <p className="text-xs text-emerald-600 font-medium">
+                🎉 অভিনন্দন! আপনি ফ্রি ডেলিভারি পেয়েছেন।
+              </p>
+            )}
             <div className="flex justify-between text-lg font-bold border-t pt-2 text-blue-600">
               <span>সর্বমোট (Cash on Delivery):</span>
               <span>৳{totalAmount}</span>
