@@ -1,7 +1,9 @@
+import Link from "next/link";
+
 export default function SiteFooter() {
   return (
     <footer id="footer" className="bg-gray-900 text-gray-300 mt-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
         <div>
           <h3 className="text-xl font-extrabold text-white mb-3">
             Inbilo<span className="text-blue-400">.com</span>
@@ -9,6 +11,32 @@ export default function SiteFooter() {
           <p className="text-sm text-gray-400 leading-relaxed">
             সেরা মানের প্রিমিয়াম ফ্যাশন, গ্যাজেট এবং লাইফস্টাইল পণ্য এখন আপনার হাতের মুঠোয়। দ্রুত ডেলিভারি ও বিশ্বস্ত সেবা।
           </p>
+        </div>
+
+        <div>
+          <h4 className="text-base font-bold text-white mb-3">গুরুত্বপূর্ণ লিংক</h4>
+          <ul className="space-y-2 text-sm text-gray-400">
+            <li>
+              <Link href="/track-order" className="hover:text-white transition">
+                অর্ডার ট্র্যাক করুন
+              </Link>
+            </li>
+            <li>
+              <Link href="/privacy-policy" className="hover:text-white transition">
+                গোপনীয়তা নীতি
+              </Link>
+            </li>
+            <li>
+              <Link href="/return-policy" className="hover:text-white transition">
+                রিটার্ন ও রিফান্ড নীতি
+              </Link>
+            </li>
+            <li>
+              <Link href="/terms" className="hover:text-white transition">
+                শর্তাবলি
+              </Link>
+            </li>
+          </ul>
         </div>
 
         <div>
