@@ -33,12 +33,10 @@ export async function GET(req: Request) {
     const res = await fetch(targetUrl.toString(), { headers, cache: "no-store" });
     const data = await res.json();
 
-    // বিভিন্ন কোম্পানির API রেসপন্স ফরম্যাট হ্যান্ডেল করা
     const list = Array.isArray(data)
       ? data
       : data.products || data.data || data.items || [];
 
-    // Pagination তথ্য বের করা (Laravel / DropBazar BD / অন্য API)
     const meta = data.meta || data.pagination || data;
     const currentPage = Number(meta?.current_page || meta?.page || page);
     const lastPage = Number(meta?.last_page || meta?.total_pages || meta?.lastPage || 0);
@@ -62,13 +60,13 @@ export async function GET(req: Request) {
   }
 }
 
-// ১ ক্লিকে প্রোডাক্ট নিজের ডাটাবেজে ইম্পোর্ট করা (খুচরা রেট suggested_price প্রাধান্য পাবে)
+// ১ ক্লিকে প্রোডাক্ট নিজের ডাটাবেজে ইম্পোর্ট করা (সঠিক ক্যাটাগরি ও খুচরা রেটসহ)
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const name = body.name || body.title || "Imported Product";
 
-    // খুচরা রেট (suggested_price) আগে ধরবে, না থাকলে selling_price বা price
+    // খুচরা রেট (suggested_price) আগে ধরবে
     const retailPrice = Number(
       body.suggested_price ||
         body.suggestedPrice ||
@@ -97,12 +95,51 @@ export async function POST(req: Request) {
 
     const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`;
 
-    // ডিফল্ট ক্যাটাগরি খুঁজে বের করা বা তৈরি করা
-    let category = await prisma.category.findFirst();
-    if (!category) {
-      category = await prisma.category.create({
-        data: { name: "Imported", slug: "imported" },
+    // প্রোডাক্টের আসল ক্যাটাগরি নাম বের করা (DropBazar BD ও অন্যান্য API ফরম্যাট)
+    const rawCategoryName =
+      (Array.isArray(body.categories) && body.categories[0]?.name) ||
+      (typeof body.categories?.[0] === "string" ? body.categories[0] : null) ||
+      body.category?.name ||
+      (typeof body.category === "string" ? body.category : null) ||
+      body.category_name ||
+      "";
+
+    const categoryName = String(rawCategoryName || "").trim();
+    let category = null;
+
+    if (categoryName) {
+      const catSlug = categoryName
+        .toLowerCase()
+        .replace(/[^a-z0-9\u0980-\u09FF]+/g, "-")
+        .replace(/^-|-$/g, "");
+
+      category = await prisma.category.findFirst({
+        where: {
+          OR: [
+            { name: { equals: categoryName, mode: "insensitive" } },
+            ...(catSlug ? [{ slug: catSlug }] : []),
+          ],
+        },
       });
+
+      if (!category) {
+        category = await prisma.category.create({
+          data: {
+            name: categoryName,
+            slug: catSlug || `cat-${Date.now()}`,
+          },
+        });
+      }
+    }
+
+    // কোনো কারণে API-তে ক্যাটাগরি না থাকলে তখন ডিফল্ট ক্যাটাগরি ব্যবহার হবে
+    if (!category) {
+      category = await prisma.category.findFirst();
+      if (!category) {
+        category = await prisma.category.create({
+          data: { name: "Imported", slug: "imported" },
+        });
+      }
     }
 
     const stockQty =
@@ -121,7 +158,7 @@ export async function POST(req: Request) {
       },
     });
 
-    return NextResponse.json({ success: true, product });
+    return NextResponse.json({ success: true, product, category: category.name });
   } catch (error) {
     console.error("Import error:", error);
     return NextResponse.json({ error: "প্রোডাক্ট ইম্পোর্ট করতে সমস্যা হয়েছে" }, { status: 500 });
