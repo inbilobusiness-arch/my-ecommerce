@@ -26,7 +26,9 @@ export default function DropshippingHubPage() {
   const [newSupplier, setNewSupplier] = useState({ name: "", apiUrl: "", token: "" });
   const [selectedSupplierId, setSelectedSupplierId] = useState("");
   const [products, setProducts] = useState<ExternalProduct[]>([]);
+  const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [loading, setLoading] = useState(false);
+  const [bulkImporting, setBulkImporting] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -62,6 +64,7 @@ export default function DropshippingHubPage() {
     if (selectedSupplierId === id) {
       setSelectedSupplierId("");
       setProducts([]);
+      setSelectedIndices([]);
     }
   };
 
@@ -71,6 +74,7 @@ export default function DropshippingHubPage() {
     setLoading(true);
     setMessage("");
     setProducts([]);
+    setSelectedIndices([]);
 
     try {
       const url = `/api/dropshipping/import?apiUrl=${encodeURIComponent(
@@ -93,6 +97,20 @@ export default function DropshippingHubPage() {
     }
   };
 
+  const toggleSelect = (index: number) => {
+    setSelectedIndices((prev) =>
+      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIndices.length === products.length) {
+      setSelectedIndices([]);
+    } else {
+      setSelectedIndices(products.map((_, idx) => idx));
+    }
+  };
+
   const handleImportProduct = async (item: ExternalProduct) => {
     setMessage("ইম্পোর্ট হচ্ছে...");
     try {
@@ -109,6 +127,37 @@ export default function DropshippingHubPage() {
     } catch {
       setMessage("❌ সার্ভার এরর হয়েছে।");
     }
+  };
+
+  const handleBulkImport = async () => {
+    if (selectedIndices.length === 0) return;
+    setBulkImporting(true);
+    let successCount = 0;
+    let failCount = 0;
+
+    for (let i = 0; i < selectedIndices.length; i++) {
+      const item = products[selectedIndices[i]];
+      setMessage(
+        `বাল্ক ইম্পোর্ট চলছে... (${i + 1}/${selectedIndices.length}): ${item.name || item.title || "Product"}`
+      );
+      try {
+        const res = await fetch("/api/dropshipping/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(item),
+        });
+        if (res.ok) successCount++;
+        else failCount++;
+      } catch {
+        failCount++;
+      }
+    }
+
+    setBulkImporting(false);
+    setSelectedIndices([]);
+    setMessage(
+      `✅ বাল্ক ইম্পোর্ট সম্পন্ন! সফল: ${successCount} টি${failCount > 0 ? `, ব্যর্থ: ${failCount} টি` : ""}।`
+    );
   };
 
   const getProductImage = (p: ExternalProduct) => {
@@ -216,34 +265,84 @@ export default function DropshippingHubPage() {
         )}
       </div>
 
+      {/* বাল্ক ইম্পোর্ট কন্ট্রোল বার */}
+      {products.length > 0 && (
+        <div className="bg-white p-4 rounded-xl shadow-sm border flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+              <input
+                type="checkbox"
+                checked={selectedIndices.length === products.length && products.length > 0}
+                onChange={toggleSelectAll}
+                className="w-4 h-4 accent-blue-600"
+              />
+              {selectedIndices.length === products.length
+                ? "সবগুলো সিলেকশন বাতিল করুন"
+                : `সবগুলো সিলেক্ট করুন (${products.length} টি)`}
+            </label>
+          </div>
+
+          <button
+            onClick={handleBulkImport}
+            disabled={selectedIndices.length === 0 || bulkImporting}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg text-sm font-medium disabled:opacity-50"
+          >
+            {bulkImporting
+              ? "ইম্পোর্ট হচ্ছে..."
+              : `সিলেক্ট করা (${selectedIndices.length}) টি একসাথে ইম্পোর্ট করুন`}
+          </button>
+        </div>
+      )}
+
       {/* সাপ্লায়ার প্রোডাক্ট গ্রিড */}
       {products.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {products.map((item, idx) => (
-            <div key={item.id || idx} className="bg-white border rounded-xl overflow-hidden flex flex-col">
-              <div className="aspect-square bg-gray-50 p-2">
-                <img
-                  src={getProductImage(item)}
-                  alt={item.name || item.title || "Product"}
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="p-3 flex flex-col flex-1 justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-semibold line-clamp-2">{item.name || item.title}</h3>
-                  <p className="text-blue-600 font-bold text-sm mt-1">
-                    ৳{item.price || item.selling_price || 0}
-                  </p>
-                </div>
-                <button
-                  onClick={() => handleImportProduct(item)}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium py-2 rounded-lg"
+          {products.map((item, idx) => {
+            const isSelected = selectedIndices.includes(idx);
+            return (
+              <div
+                key={item.id || idx}
+                className={`bg-white border rounded-xl overflow-hidden flex flex-col relative transition ${
+                  isSelected ? "ring-2 ring-indigo-500 border-indigo-500" : ""
+                }`}
+              >
+                <label className="absolute top-2 left-2 z-10 bg-white/90 rounded p-1 shadow cursor-pointer flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleSelect(idx)}
+                    className="w-4 h-4 accent-indigo-600"
+                  />
+                </label>
+
+                <div
+                  onClick={() => toggleSelect(idx)}
+                  className="aspect-square bg-gray-50 p-2 cursor-pointer"
                 >
-                  + সাইটে ইম্পোর্ট করুন
-                </button>
+                  <img
+                    src={getProductImage(item)}
+                    alt={item.name || item.title || "Product"}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <div className="p-3 flex flex-col flex-1 justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold line-clamp-2">{item.name || item.title}</h3>
+                    <p className="text-blue-600 font-bold text-sm mt-1">
+                      ৳{item.price || item.selling_price || 0}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => handleImportProduct(item)}
+                    disabled={bulkImporting}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium py-2 rounded-lg disabled:opacity-50"
+                  >
+                    + সাইটে ইম্পোর্ট করুন
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
