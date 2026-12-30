@@ -64,6 +64,21 @@ export default function SendToSupplierButton({
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
+  // কাস্টমারের ঠিকানা থেকে জেলা বা থানার নাম অটো-ম্যাচ করার হেল্পার
+  const findBestMatchId = (list: LocationItem[], textToSearch: string) => {
+    const cleanText = textToSearch.toLowerCase();
+    // প্রথমত হুবহু নাম বা নামের প্রথম অংশ (যেমন: "chapai nawabganj" এর "chapai") মিলে কি না দেখা
+    const match = list.find((item) => {
+      const nameLower = item.name.toLowerCase();
+      const firstWord = nameLower.split(/[\s-]/)[0];
+      return (
+        cleanText.includes(nameLower) ||
+        (firstWord.length >= 4 && cleanText.includes(firstWord))
+      );
+    });
+    return match ? match.id : "";
+  };
+
   useEffect(() => {
     if (open && suppliers.length === 0) {
       fetch("/api/dropshipping/suppliers")
@@ -89,12 +104,19 @@ export default function SendToSupplierButton({
       fetch(`/api/dropshipping/locations?supplierId=${encodeURIComponent(selectedSupplierId)}`)
         .then((res) => res.json())
         .then((data) => {
-          setDistricts(data.items || []);
+          const list: LocationItem[] = data.items || [];
+          setDistricts(list);
+          // অটোমেটিক জেলা ম্যাচ করা
+          const combinedAddress = `${shippingAddress} ${district}`;
+          const matchedDistrictId = findBestMatchId(list, combinedAddress);
+          if (matchedDistrictId) {
+            setDistrictId(matchedDistrictId);
+          }
         })
         .catch(() => {})
         .finally(() => setLoadingDistricts(false));
     }
-  }, [open, selectedSupplierId]);
+  }, [open, selectedSupplierId, shippingAddress, district]);
 
   useEffect(() => {
     if (open && selectedSupplierId && districtId) {
@@ -106,12 +128,18 @@ export default function SendToSupplierButton({
       )
         .then((res) => res.json())
         .then((data) => {
-          setThanas(data.items || []);
+          const list: LocationItem[] = data.items || [];
+          setThanas(list);
+          // অটোমেটিক থানা ম্যাচ করা
+          const matchedThanaId = findBestMatchId(list, shippingAddress);
+          if (matchedThanaId) {
+            setThanaId(matchedThanaId);
+          }
         })
         .catch(() => {})
         .finally(() => setLoadingThanas(false));
     }
-  }, [open, selectedSupplierId, districtId]);
+  }, [open, selectedSupplierId, districtId, shippingAddress]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
