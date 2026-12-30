@@ -9,6 +9,11 @@ interface Supplier {
   apiUrl: string;
 }
 
+interface LocationItem {
+  id: string;
+  name: string;
+}
+
 interface OrderItemInput {
   productName: string;
   quantity: number;
@@ -38,8 +43,12 @@ export default function SendToSupplierButton({
   const [open, setOpen] = useState(false);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [selectedSupplierId, setSelectedSupplierId] = useState("");
-  const [districtId, setDistrictId] = useState("1");
-  const [thanaId, setThanaId] = useState("1");
+  const [districts, setDistricts] = useState<LocationItem[]>([]);
+  const [thanas, setThanas] = useState<LocationItem[]>([]);
+  const [districtId, setDistrictId] = useState("");
+  const [thanaId, setThanaId] = useState("");
+  const [loadingDistricts, setLoadingDistricts] = useState(false);
+  const [loadingThanas, setLoadingThanas] = useState(false);
   const [shippingCharge, setShippingCharge] = useState("100");
   const [advCharge, setAdvCharge] = useState("0");
   const [discountAmount, setDiscountAmount] = useState("0");
@@ -70,10 +79,49 @@ export default function SendToSupplierButton({
     }
   }, [open, suppliers.length, selectedSupplierId]);
 
+  useEffect(() => {
+    if (open && selectedSupplierId) {
+      setLoadingDistricts(true);
+      setDistricts([]);
+      setThanas([]);
+      setDistrictId("");
+      setThanaId("");
+      fetch(`/api/dropshipping/locations?supplierId=${encodeURIComponent(selectedSupplierId)}`)
+        .then((res) => res.json())
+        .then((data) => {
+          setDistricts(data.items || []);
+        })
+        .catch(() => {})
+        .finally(() => setLoadingDistricts(false));
+    }
+  }, [open, selectedSupplierId]);
+
+  useEffect(() => {
+    if (open && selectedSupplierId && districtId) {
+      setLoadingThanas(true);
+      setThanas([]);
+      setThanaId("");
+      fetch(
+        `/api/dropshipping/locations?supplierId=${encodeURIComponent(selectedSupplierId)}&districtId=${encodeURIComponent(districtId)}`
+      )
+        .then((res) => res.json())
+        .then((data) => {
+          setThanas(data.items || []);
+        })
+        .catch(() => {})
+        .finally(() => setLoadingThanas(false));
+    }
+  }, [open, selectedSupplierId, districtId]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedSupplierId) {
       setMessage("❌ একটি সাপ্লায়ার সিলেক্ট করুন।");
+      return;
+    }
+
+    if (!districtId || !thanaId) {
+      setMessage("❌ জেলা এবং থানা সিলেক্ট করুন।");
       return;
     }
 
@@ -201,24 +249,45 @@ export default function SendToSupplierButton({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">District ID</label>
-                  <input
-                    type="number"
+                  <label className="block text-xs font-semibold mb-1">জেলা (District)</label>
+                  <select
                     value={districtId}
                     onChange={(e) => setDistrictId(e.target.value)}
                     required
-                    className="w-full border p-2 rounded-lg"
-                  />
+                    className="w-full border p-2 rounded-lg bg-white"
+                  >
+                    <option value="">
+                      {loadingDistricts ? "লোড হচ্ছে..." : "জেলা সিলেক্ট করুন"}
+                    </option>
+                    {districts.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Thana ID</label>
-                  <input
-                    type="number"
+                  <label className="block text-xs font-semibold mb-1">থানা (Thana)</label>
+                  <select
                     value={thanaId}
                     onChange={(e) => setThanaId(e.target.value)}
                     required
-                    className="w-full border p-2 rounded-lg"
-                  />
+                    disabled={!districtId || loadingThanas}
+                    className="w-full border p-2 rounded-lg bg-white disabled:bg-gray-100"
+                  >
+                    <option value="">
+                      {!districtId
+                        ? "আগে জেলা সিলেক্ট করুন"
+                        : loadingThanas
+                        ? "লোড হচ্ছে..."
+                        : "থানা সিলেক্ট করুন"}
+                    </option>
+                    {thanas.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
