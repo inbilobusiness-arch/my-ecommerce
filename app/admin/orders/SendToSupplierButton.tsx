@@ -64,10 +64,18 @@ export default function SendToSupplierButton({
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  // কাস্টমারের ঠিকানা থেকে জেলা বা থানার নাম অটো-ম্যাচ করার হেল্পার
+  // লাইভ বিল হিসাব
+  const productsSubtotal = cartItems.reduce(
+    (sum, ci) => sum + Number(ci.quantity || 0) * Number(ci.retail_price || 0),
+    0
+  );
+  const deliveryNum = Number(shippingCharge || 0);
+  const discountNum = Number(discountAmount || 0);
+  const advanceNum = Number(advCharge || 0);
+  const grandTotal = productsSubtotal + deliveryNum - discountNum - advanceNum;
+
   const findBestMatchId = (list: LocationItem[], textToSearch: string) => {
     const cleanText = textToSearch.toLowerCase();
-    // প্রথমত হুবহু নাম বা নামের প্রথম অংশ (যেমন: "chapai nawabganj" এর "chapai") মিলে কি না দেখা
     const match = list.find((item) => {
       const nameLower = item.name.toLowerCase();
       const firstWord = nameLower.split(/[\s-]/)[0];
@@ -106,7 +114,6 @@ export default function SendToSupplierButton({
         .then((data) => {
           const list: LocationItem[] = data.items || [];
           setDistricts(list);
-          // অটোমেটিক জেলা ম্যাচ করা
           const combinedAddress = `${shippingAddress} ${district}`;
           const matchedDistrictId = findBestMatchId(list, combinedAddress);
           if (matchedDistrictId) {
@@ -130,7 +137,6 @@ export default function SendToSupplierButton({
         .then((data) => {
           const list: LocationItem[] = data.items || [];
           setThanas(list);
-          // অটোমেটিক থানা ম্যাচ করা
           const matchedThanaId = findBestMatchId(list, shippingAddress);
           if (matchedThanaId) {
             setThanaId(matchedThanaId);
@@ -404,6 +410,33 @@ export default function SendToSupplierButton({
                     </div>
                   </div>
                 ))}
+              </div>
+
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-sm space-y-1 text-emerald-900">
+                <div className="flex justify-between text-xs">
+                  <span>প্রোডাক্টের মোট মূল্য:</span>
+                  <span>৳{productsSubtotal}</span>
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span>ডেলিভারি চার্জ:</span>
+                  <span>+ ৳{deliveryNum}</span>
+                </div>
+                {discountNum > 0 && (
+                  <div className="flex justify-between text-xs text-red-700">
+                    <span>ডিসকাউন্ট:</span>
+                    <span>- ৳{discountNum}</span>
+                  </div>
+                )}
+                {advanceNum > 0 && (
+                  <div className="flex justify-between text-xs text-blue-700">
+                    <span>অ্যাডভান্স:</span>
+                    <span>- ৳{advanceNum}</span>
+                  </div>
+                )}
+                <div className="flex justify-between font-bold text-base border-t border-emerald-200 pt-1.5 mt-1.5">
+                  <span>সর্বমোট বিল (COD):</span>
+                  <span>৳{grandTotal}</span>
+                </div>
               </div>
 
               <button
