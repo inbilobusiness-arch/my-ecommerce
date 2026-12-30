@@ -1,0 +1,325 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+interface Supplier {
+  id: string;
+  name: string;
+  apiUrl: string;
+}
+
+interface OrderItemInput {
+  productName: string;
+  quantity: number;
+  price: number;
+}
+
+interface Props {
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  shippingAddress: string;
+  district: string;
+  items: OrderItemInput[];
+}
+
+export default function SendToSupplierButton({
+  orderId,
+  orderNumber,
+  customerName,
+  customerPhone,
+  shippingAddress,
+  district,
+  items,
+}: Props) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [selectedSupplierId, setSelectedSupplierId] = useState("");
+  const [districtId, setDistrictId] = useState("1");
+  const [thanaId, setThanaId] = useState("1");
+  const [shippingCharge, setShippingCharge] = useState("100");
+  const [advCharge, setAdvCharge] = useState("0");
+  const [discountAmount, setDiscountAmount] = useState("0");
+  const [note, setNote] = useState("Call before delivery");
+  const [cartItems, setCartItems] = useState(
+    items.map((item) => ({
+      name: item.productName,
+      product_id: "",
+      quantity: item.quantity,
+      retail_price: item.price,
+    }))
+  );
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (open && suppliers.length === 0) {
+      fetch("/api/dropshipping/suppliers")
+        .then((res) => res.json())
+        .then((data) => {
+          const list: Supplier[] = data.suppliers || [];
+          setSuppliers(list);
+          if (list.length > 0 && !selectedSupplierId) {
+            setSelectedSupplierId(list[0].id);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [open, suppliers.length, selectedSupplierId]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSupplierId) {
+      setMessage("❌ একটি সাপ্লায়ার সিলেক্ট করুন।");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+
+    const formattedItems = cartItems
+      .filter((ci) => ci.product_id.trim() !== "")
+      .map((ci) => ({
+        product_id: Number(ci.product_id),
+        quantity: Number(ci.quantity),
+        retail_price: Number(ci.retail_price),
+      }));
+
+    if (formattedItems.length === 0) {
+      setMessage("❌ অন্তত ১টি প্রোডাক্টের Supplier Product ID দিন।");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/dropshipping/send-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId,
+          supplierId: selectedSupplierId,
+          external_order_id: orderNumber,
+          shipping_name: customerName,
+          shipping_phone: customerPhone,
+          shipping_address: `${shippingAddress}, ${district}`,
+          district_id: Number(districtId),
+          thana_id: Number(thanaId),
+          shipping_charge: Number(shippingCharge),
+          adv_charge: Number(advCharge),
+          discount_amount: Number(discountAmount),
+          reseller_note: note,
+          cart_items: formattedItems,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        setMessage(
+          `✅ অর্ডারটি সফলভাবে ${data.supplierName || "সাপ্লায়ারে"} পাঠানো হয়েছে ও CONFIRMED করা হয়েছে!`
+        );
+        router.refresh();
+      } else {
+        setMessage(`❌ ${data.error || "পাঠানো যায়নি"}`);
+      }
+    } catch {
+      setMessage("❌ নেটওয়ার্ক এরর হয়েছে।");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition"
+      >
+        🚀 সাপ্লায়ারে পাঠান
+      </button>
+
+      {open && (
+        <div
+          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center border-b pb-3 mb-4">
+              <h2 className="text-lg font-bold text-gray-800">
+                সাপ্লায়ারে অর্ডার পাঠান ({orderNumber})
+              </h2>
+              <button
+                onClick={() => setOpen(false)}
+                className="text-gray-500 hover:text-gray-800 font-bold text-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            {message && (
+              <div className="mb-3 p-2.5 rounded-lg text-sm bg-blue-50 border border-blue-200 text-blue-800">
+                {message}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-3 text-sm">
+              <div>
+                <label className="block text-xs font-semibold mb-1 text-gray-700">
+                  কোন সাপ্লায়ারে পাঠাবেন?
+                </label>
+                {suppliers.length === 0 ? (
+                  <p className="text-xs text-red-600 bg-red-50 p-2 rounded border border-red-200">
+                    কোনো সাপ্লায়ার যুক্ত করা নেই। আগে /admin/dropshipping থেকে সাপ্লায়ার সেভ করুন।
+                  </p>
+                ) : (
+                  <select
+                    value={selectedSupplierId}
+                    onChange={(e) => setSelectedSupplierId(e.target.value)}
+                    required
+                    className="w-full border p-2 rounded-lg bg-white font-medium"
+                  >
+                    {suppliers.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <div className="bg-gray-50 p-3 rounded-lg border space-y-1 text-gray-700">
+                <p><strong>নাম:</strong> {customerName}</p>
+                <p><strong>ফোন:</strong> {customerPhone}</p>
+                <p><strong>ঠিকানা:</strong> {shippingAddress} ({district})</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">District ID</label>
+                  <input
+                    type="number"
+                    value={districtId}
+                    onChange={(e) => setDistrictId(e.target.value)}
+                    required
+                    className="w-full border p-2 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Thana ID</label>
+                  <input
+                    type="number"
+                    value={thanaId}
+                    onChange={(e) => setThanaId(e.target.value)}
+                    required
+                    className="w-full border p-2 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">ডেলিভারি চার্জ</label>
+                  <input
+                    type="number"
+                    value={shippingCharge}
+                    onChange={(e) => setShippingCharge(e.target.value)}
+                    className="w-full border p-2 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">অ্যাডভান্স</label>
+                  <input
+                    type="number"
+                    value={advCharge}
+                    onChange={(e) => setAdvCharge(e.target.value)}
+                    className="w-full border p-2 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">ডিসকাউন্ট</label>
+                  <input
+                    type="number"
+                    value={discountAmount}
+                    onChange={(e) => setDiscountAmount(e.target.value)}
+                    className="w-full border p-2 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1">নোট</label>
+                <input
+                  type="text"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="w-full border p-2 rounded-lg"
+                />
+              </div>
+
+              <div className="border-t pt-3 space-y-2">
+                <p className="text-xs font-bold text-gray-700">প্রোডাক্টসমূহ (Supplier Product ID বসান):</p>
+                {cartItems.map((ci, idx) => (
+                  <div key={idx} className="bg-gray-50 p-2.5 rounded-lg border space-y-2">
+                    <p className="text-xs font-semibold text-gray-800">{ci.name}</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      <input
+                        type="number"
+                        placeholder="Product ID"
+                        value={ci.product_id}
+                        onChange={(e) => {
+                          const updated = [...cartItems];
+                          updated[idx].product_id = e.target.value;
+                          setCartItems(updated);
+                        }}
+                        className="border p-1.5 rounded bg-white text-xs"
+                        required
+                      />
+                      <input
+                        type="number"
+                        placeholder="Qty"
+                        value={ci.quantity}
+                        onChange={(e) => {
+                          const updated = [...cartItems];
+                          updated[idx].quantity = Number(e.target.value);
+                          setCartItems(updated);
+                        }}
+                        className="border p-1.5 rounded bg-white text-xs"
+                        required
+                      />
+                      <input
+                        type="number"
+                        placeholder="বিক্রয় মূল্য"
+                        value={ci.retail_price}
+                        onChange={(e) => {
+                          const updated = [...cartItems];
+                          updated[idx].retail_price = Number(e.target.value);
+                          setCartItems(updated);
+                        }}
+                        className="border p-1.5 rounded bg-white text-xs"
+                        required
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading || suppliers.length === 0}
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl disabled:opacity-50"
+              >
+                {loading ? "পাঠানো হচ্ছে..." : "✅ কনফার্ম ও সাপ্লায়ারে পাঠান"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

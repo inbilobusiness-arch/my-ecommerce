@@ -4,6 +4,7 @@ import { prisma } from "../../../lib/prisma";
 import OrderStatusSelect from "./OrderStatusSelect";
 import CourierCheckButton from "./CourierCheckButton";
 import PrintInvoiceButton from "./PrintInvoiceButton";
+import SendToSupplierButton from "./SendToSupplierButton";
 
 export default async function AdminOrdersPage() {
   const [orders, settings] = await Promise.all([
@@ -77,6 +78,19 @@ export default async function AdminOrdersPage() {
                         price: Number(item.price),
                       })),
                     }}
+                  />
+                  <SendToSupplierButton
+                    orderId={order.id}
+                    orderNumber={order.orderNumber}
+                    customerName={order.customerName}
+                    customerPhone={order.customerPhone}
+                    shippingAddress={order.shippingAddress}
+                    district={order.district}
+                    items={order.items.map((item) => ({
+                      productName: item.productName,
+                      quantity: item.quantity,
+                      price: Number(item.price),
+                    }))}
                   />
                 </div>
                 <div className="font-bold text-lg">মোট বিল: ৳{Number(order.totalAmount)}</div>
